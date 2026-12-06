@@ -207,6 +207,14 @@ macro_rules! pmc_entry_points {
 			uuid: *const cobia::CapeUUID,
 			ptr: *mut *mut cobia::C::ICapeInterface,
 		) -> cobia::CapeResult {
+			// COBIA's runtime functions (UUID conversion, error descriptions,
+			// PMC enumeration and creation, registry access) are reached through
+			// a function table in this module that capeInitialize fills. The C++
+			// entry point (COBIA_PMC.h) initializes on every object creation, so
+			// that a PMC created by a PME can use them; do the same here.
+			if cobia::cape_open_initialize().is_err() {
+				return cobia::COBIAERR_CRITICALERROR;
+			}
 			let u = unsafe { *uuid };
 			match ($pmc_defs).into_iter().find(|pmc| (pmc.get_uuid)() == u) {
 				Some(pmc) => {
