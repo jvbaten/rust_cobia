@@ -29,7 +29,7 @@ To build the COBIA crate, the following must be installed on your computer:
 The build script reads these environment variables in addition to `COBIA_INCLUDE`:
 
 * `COBIA_CC`, `COBIA_AR`: C compiler and archiver used to build the C binding for the target. Defaults: `clang` and `ar`, or the tools in `LIBCLANG_PATH` for Windows targets.
-* `COBIA_SKIP_CODEGEN`: when set (to anything but `0`), the committed `src/cobia_enums.rs`, `src/cape_open/mod.rs` and `src/cape_open_1_2/mod.rs` are used as they are instead of being regenerated. Regenerating builds and runs the `cidl2rs` host tool against an installed COBIA runtime, which cannot be done when cross-compiling.
+* `COBIA_SKIP_CODEGEN`: when set (to anything but `0`), the committed `src/cobia_enums.rs`, `src/cobia_enums_posix.rs`, `src/cape_open/mod.rs` and `src/cape_open_1_2/mod.rs` are used as they are instead of being regenerated. Regenerating builds and runs the `cidl2rs` host tool against an installed COBIA runtime, which cannot be done when cross-compiling.
 
 For example, to build for 64-bit Windows from Linux or macOS with MinGW-w64, put this in `.cargo/config.toml`:
 

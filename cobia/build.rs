@@ -181,6 +181,10 @@ fn main() {
 		// Tell cargo to invalidate the built crate whenever any of the
 		// included header files changed.
 		.parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
+		// Format the output with prettyplease rather than rustfmt, so that the output is
+		// formatted (one item per line, as the post-processing below needs) also where
+		// rustfmt is not installed, e.g. in containers and CI images.
+		.formatter(bindgen::Formatter::Prettyplease)
 		// Finish the builder and generate the bindings.
 		.generate()
 		// Unwrap the Result and panic on failure.
@@ -191,18 +195,15 @@ fn main() {
 	bindings
 		.write_to_file(out_path.clone())
 		.expect("Couldn't write bindings!");
-	let bindings_formatted = {
+	{
 		//replace
 		// ::std::os::raw::c_int  with i32
 		// ::std::os::raw::c_uint with u32
 		// ::std::os::raw::c_uchar with u8
-		//bindgen formats its output with rustfmt when that is installed; otherwise the
-		//output is a single line with spaced paths (:: std :: os :: raw :: c_int), so
-		//neither the paths nor the line anchors below may be assumed
+		//whitespace around :: is allowed, as unformatted output has spaced paths
+		//(:: std :: os :: raw :: c_int)
 		let re_raw = Regex::new(r"::\s*std\s*::\s*os\s*::\s*raw\s*::\s*c_(int|uint|uchar)\b").unwrap();
 		let contents = fs::read_to_string(out_path.clone()).unwrap();
-		//formatted output has one item per line, which the enumeration parser below needs
-		let formatted = !contents.lines().any(|l| l.matches("pub ").count() > 1);
 		let contents = re_raw.replace_all(&contents, |cap: &regex::Captures| match &cap[1] {
 			"int" => "i32",
 			"uint" => "u32",
@@ -217,8 +218,7 @@ fn main() {
 			.open(out_path.clone())
 			.unwrap();
 		file.write_all(contents.as_bytes()).unwrap();
-		formatted
-	};
+	}
 
 	//COBIA_SKIP_CODEGEN: do not regenerate src/cobia_enums.rs, src/cobia_enums_posix.rs,
 	//src/cape_open/mod.rs and src/cape_open_1_2/mod.rs. These files are part of the
@@ -229,14 +229,6 @@ fn main() {
 	println!("cargo:rerun-if-env-changed=COBIA_SKIP_CODEGEN");
 	if env::var_os("COBIA_SKIP_CODEGEN").is_some_and(|v| !v.is_empty() && v != "0") {
 		return;
-	}
-
-	//the enumerations are parsed line by line from the bindgen output; on unformatted
-	//output this would overwrite src/cobia_enums*.rs with empty enumerations
-	if !bindings_formatted {
-		panic!(
-			"bindgen output is not formatted (rustfmt not found?), so src/cobia_enums.rs cannot be regenerated; install rustfmt (rustup component add rustfmt) or set COBIA_SKIP_CODEGEN=1"
-		);
 	}
 
 	//Generate enumerations
